@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d9488'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E%E8%AE%B2%3C/text%3E%3C/svg%3E">
+  <title>讲义分发后台 · 三组领取回执</title>
+  <link rel="stylesheet" href="teaching.css">
+</head>
+<body>
+<div class="t-app" data-testid="teaching-root">
+  <header class="t-topbar">
+    <div class="t-brand">
+      <div class="t-brand-mark" aria-hidden="true">讲</div>
+      <div class="t-brand-text">
+        <h1>讲义分发后台 <span>HANDOUT CONSOLE</span></h1>
+        <p>已签准示范图打包 · 三组各 30 份 · 断线只补本组缺份 · 只按可打开原图计实发</p>
+      </div>
+    </div>
+    <div class="t-top-actions">
+      <a class="t-link-btn" href="index.html">返回试演板</a>
+      <button type="button" class="t-btn" id="btn-bench" data-testid="btn-bench">压测 200 并发回执</button>
+      <span class="t-bench-result" id="bench-result" data-testid="bench-result">待压测 · P95 预算 160ms</span>
+    </div>
+  </header>
+
+  <section class="t-panel t-master-panel" aria-label="已签准示范图">
+    <div class="t-panel-head">
+      <h2>已签准示范图（讲义母版）</h2>
+      <span class="t-hint">图名含转义敏感字符：<code>\ | 换行</code></span>
+    </div>
+    <ul class="t-master-list" id="master-list" data-testid="master-list"></ul>
+  </section>
+
+  <section class="t-panel t-groups-panel" aria-label="三个学生小组领取回执">
+    <div class="t-panel-head">
+      <h2>三组领取回执 <span class="t-hint">老师可随时查看 · 每组配额 <b id="quota-text">30</b> 份/母版</span></h2>
+      <div class="t-legend">
+        <span><i class="dot dot-delivered"></i>已实发（可打开）</span>
+        <span><i class="dot dot-unreadable"></i>打不开不计</span>
+        <span><i class="dot dot-pending"></i>待补</span>
+      </div>
+    </div>
+    <div class="t-group-grid" id="group-grid" data-testid="group-grid"></div>
+  </section>
+
+  <section class="t-panel t-control-panel" aria-label="分发与网络控制">
+    <div class="t-panel-head"><h2>分发 / 网络控制</h2></div>
+    <div class="t-controls">
+      <label class="t-field">
+        <span>操作小组</span>
+        <select id="group-select" data-testid="group-select">
+          <option value="G1">一组 G1</option>
+          <option value="G2">二组 G2</option>
+          <option value="G3">三组 G3</option>
+        </select>
+      </label>
+      <label class="t-field">
+        <span>讲义母版</span>
+        <select id="image-select" data-testid="image-select"></select>
+      </label>
+      <div class="t-btn-row">
+        <button type="button" class="t-btn t-btn-primary" id="btn-pack" data-testid="btn-pack">打包 30 份给该组</button>
+        <button type="button" class="t-btn" id="btn-receive-all" data-testid="btn-receive-all">该组该母版全部领取</button>
+        <button type="button" class="t-btn t-btn-warn" id="btn-offline" data-testid="btn-offline">模拟该组断线</button>
+        <button type="button" class="t-btn t-btn-ok" id="btn-reconnect" data-testid="btn-reconnect">网络连回（只补缺份）</button>
+      </div>
+      <div class="t-btn-row">
+        <button type="button" class="t-btn" id="btn-pack-all" data-testid="btn-pack-all">三组全部打包</button>
+        <button type="button" class="t-btn" id="btn-run-scenario" data-testid="btn-run-scenario">一键跑完整场景消息流</button>
+        <button type="button" class="t-btn t-btn-ghost" id="btn-reset" data-testid="btn-reset">重置后台</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="t-panel t-stream-panel" aria-label="消息流分包演示">
+    <div class="t-panel-head">
+      <h2>底层消息流 · 任意字节位置分包 <span class="t-hint">转义图名 / 复制调用 / 领取回执</span></h2>
+      <span class="t-stream-status" id="stream-status" data-testid="stream-status">未运行</span>
+    </div>
+    <div class="t-stream-controls">
+      <label class="t-field">
+        <span>分包策略</span>
+        <select id="chunk-mode" data-testid="chunk-mode">
+          <option value="byte">单字节（最狠）</option>
+          <option value="random">随机 1-17 字节</option>
+          <option value="split">每字节位置切两包（全量等价校验）</option>
+          <option value="whole">整串一次性（对照基准）</option>
+        </select>
+      </label>
+      <button type="button" class="t-btn t-btn-primary" id="btn-stream-run" data-testid="btn-stream-run">喂入消息流并对账</button>
+    </div>
+    <div class="t-stream-report" id="stream-report" data-testid="stream-report"></div>
+  </section>
+
+  <section class="t-panel t-log-panel" aria-label="后台事件记录">
+    <div class="t-panel-head"><h2>后台事件记录</h2><span class="t-live"><i></i>LIVE</span></div>
+    <ol class="t-log" id="event-log" data-testid="event-log" aria-live="polite"></ol>
+  </section>
+</div>
+
+<script src="src/teaching.js"></script>
+<script src="src/teaching-app.js"></script>
+</body>
+</html>
