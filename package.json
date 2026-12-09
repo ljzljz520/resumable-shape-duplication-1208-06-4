@@ -1,0 +1,17 @@
+{
+  "name": "rehearsal-board",
+  "version": "1.0.0",
+  "private": true,
+  "description": "带复制意图预览的试演板：5000 交错片段重演、暂停续收、网络暂歇与明确取消区分、幂等收轮与图层物件号",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "serve": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.js",
+    "gen:sample": "node tools/gen-sample.mjs",
+    "verify": "node tools/verify/verify.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

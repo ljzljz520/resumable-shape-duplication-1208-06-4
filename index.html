@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E%E6%BC%92%3C/text%3E%3C/svg%3E">
+  <title>试演板 · 复制意图预览</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" data-testid="app-root">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">演</div>
+      <div class="brand-text">
+        <h1>试演板 <span class="brand-en">REHEARSAL BOARD</span></h1>
+        <p>复制意图预览 · 5000 交错片段重演 · 收齐确认后副本独立移动</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="mode-group" id="mode-group" role="group" aria-label="重演粒度" data-testid="mode-group">
+        <button type="button" class="mode-btn" data-mode="byte" data-testid="mode-byte" aria-pressed="true">
+          <b>单字节</b><small>1 字节 / 动作</small>
+        </button>
+        <button type="button" class="mode-btn" data-mode="septet" data-testid="mode-septet" aria-pressed="false">
+          <b>每7字节</b><small>7 字节 / 批</small>
+        </button>
+        <button type="button" class="mode-btn" data-mode="segment" data-testid="mode-segment" aria-pressed="false">
+          <b>整段</b><small>5000 一次</small>
+        </button>
+      </div>
+      <div class="net-indicator" id="net-indicator" data-testid="net-indicator" data-net="ok" title="模拟传输通道状态">
+        <span class="net-dot" aria-hidden="true"></span>
+        <span id="net-text">模拟网络正常</span>
+      </div>
+      <div class="perf-meter" data-testid="perf-meter">
+        <button type="button" class="btn btn-light" id="btn-bench" data-testid="btn-bench">压测 800 短动作</button>
+        <span class="perf-result" id="perf-result" data-testid="perf-result">队列待压测</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel source-panel" data-testid="source-panel" aria-label="源件库">
+      <div class="panel-head">
+        <h2>源件库</h2>
+        <span class="panel-tag tag-source">源件保留</span>
+      </div>
+      <ul class="source-list" data-testid="source-list" id="source-list"></ul>
+      <div class="sample-spec" data-testid="sample-spec">
+        <h3>样例规格 · 交错片段</h3>
+        <dl>
+          <div class="spec-row"><dt>片段总数</dt><dd><strong data-testid="sample-count" id="sample-count">5000</strong> 个</dd></div>
+          <div class="spec-row"><dt>交错通道</dt><dd><span class="lane-chip lane-A">A</span><span class="lane-chip lane-B">B</span><span class="lane-chip lane-C">C</span> 轮转</dd></div>
+          <div class="spec-row"><dt>FNV-1a</dt><dd class="mono" id="sample-checksum">计算中…</dd></div>
+          <div class="spec-row"><dt>分片批次</dt><dd class="mono" id="sample-plans">单字节 5000 · 每7字节 715 · 整段 1</dd></div>
+        </dl>
+        <p class="spec-note">样例夹具：<code>sample/interleaved-fragments-5000.json</code>（由 <code>tools/gen-sample.mjs</code> 生成）</p>
+      </div>
+    </aside>
+
+    <section class="panel board-card" aria-label="试演台面">
+      <div class="panel-head board-head">
+        <h2>试演台面 <span class="head-hint">拖动副本即可独立移动；物件号 = 图层顺序</span></h2>
+        <div class="board-legend" aria-hidden="true">
+          <span><i class="legend-dot dot-source"></i>源件</span>
+          <span><i class="legend-dot dot-copy"></i>副本</span>
+          <span><i class="legend-dot dot-preview"></i>传入预览</span>
+        </div>
+      </div>
+      <div class="board-viewport" id="board-viewport" data-testid="board">
+        <div class="board-canvas" id="board-canvas" data-testid="board-canvas">
+          <div class="board-watermark" aria-hidden="true">REHEARSAL STAGE</div>
+          <div class="copy-preview" id="copy-preview" data-testid="copy-preview"
+               data-round-id="" data-status="intent" data-mode="byte">
+            <div class="cp-stripes" aria-hidden="true"></div>
+            <div class="cp-head">
+              <span class="cp-badge">复制意图预览</span>
+              <span class="cp-status" id="cp-status-text">待发起</span>
+            </div>
+            <div class="cp-name" data-testid="preview-name" id="preview-name">—</div>
+            <div class="cp-meta" data-testid="preview-meta" id="preview-meta">—</div>
+            <div class="cp-progress" aria-hidden="true">
+              <div class="cp-track"><div class="cp-fill" id="preview-fill"></div></div>
+            </div>
+            <div class="cp-count" data-testid="preview-count" id="preview-count">0 / 5000</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel intent-panel" data-testid="intent-panel" aria-label="复制意图与本轮控制">
+      <div class="panel-head">
+        <h2>复制意图 · 本轮</h2>
+        <span class="status-badge" id="status-badge" data-testid="status-badge" data-status="intent">待发起</span>
+      </div>
+
+      <div class="intent-body">
+        <label class="field">
+          <span class="field-label">所选源件</span>
+          <div class="field-readonly" id="intent-source" data-testid="intent-source">—</div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">正在传入的副本名</span>
+          <input id="copy-name-input" data-testid="copy-name-input" type="text" maxlength="60"
+                 autocomplete="off" spellcheck="false" placeholder="副本名称">
+        </label>
+
+        <div class="round-detail" data-testid="round-detail">
+          <div class="detail-row"><span>本轮编号</span><b class="mono" id="round-id-text">—</b></div>
+          <div class="detail-row"><span>重演粒度</span><b id="round-mode-text">单字节</b></div>
+          <div class="detail-row"><span>分片批次</span><b class="mono" data-testid="batch-count" id="batch-count">0 / 5000</b></div>
+          <div class="detail-row"><span>已收片段</span><b class="mono" data-testid="fragment-count" id="fragment-count">0 / 5000</b></div>
+          <div class="detail-row"><span>完整性校验</span><b class="mono" data-testid="checksum-line" id="checksum-line">—</b></div>
+        </div>
+
+        <div class="progress" id="progress" data-testid="progress" role="progressbar"
+             aria-label="本轮接收进度" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0">
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill" data-testid="progress-bar"></div>
+          </div>
+          <span class="progress-pct" id="progress-pct">0%</span>
+        </div>
+
+        <div class="interrupt-box" data-testid="interrupt-box" id="interrupt-box" hidden></div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btn-start" data-testid="btn-start">开始复制本轮</button>
+          <button type="button" class="btn btn-warn" id="btn-pause" data-testid="btn-pause" disabled>暂停</button>
+          <button type="button" class="btn btn-resume" id="btn-resume" data-testid="btn-resume" disabled>续收</button>
+          <button type="button" class="btn btn-net" id="btn-stall" data-testid="btn-stall" disabled>模拟网络暂歇</button>
+          <button type="button" class="btn btn-danger" id="btn-cancel" data-testid="btn-cancel" disabled>放弃本轮</button>
+          <button type="button" class="btn btn-confirm" id="btn-confirm" data-testid="btn-confirm" disabled>确认收下副本</button>
+        </div>
+        <p class="action-hint" id="action-hint">
+          选择源件与重演粒度后发起本轮；暂停可续收同一轮，网络暂歇会自动恢复，明确放弃则终止且不产生副本。收齐并确认后，副本才会作为独立物件落到台面上。
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bottom-dock">
+    <section class="panel layer-panel" data-testid="layer-panel" aria-label="图层顺序">
+      <div class="panel-head">
+        <h2>图层顺序 <span class="head-hint">底 → 顶 · 物件号与图层顺序相同</span></h2>
+      </div>
+      <ul class="layer-list" data-testid="layer-list" id="layer-list"></ul>
+    </section>
+    <section class="panel log-panel" aria-label="事件记录">
+      <div class="panel-head">
+        <h2>事件记录 <span class="head-hint">网络暂歇 / 明确取消分别留痕</span></h2>
+        <span class="live-tag"><i class="live-dot"></i>LIVE</span>
+      </div>
+      <ol class="event-log" data-testid="event-log" id="event-log" aria-live="polite"></ol>
+    </section>
+  </footer>
+</div>
+<script src="src/core.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
